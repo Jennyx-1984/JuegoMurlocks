@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tienda – Cazar Murlocs</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="../css/tienda.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-left">
+        <a href="../index.html" class="back-link">← Volver al juego</a>
+        <div class="header-divider"></div>
+        <span class="header-title">⚔ Tienda del Reino</span>
+      </div>
+      <div class="user-info">
+        <span class="user-name" id="headerUsername">—</span>
+        <div class="points-badge">
+          <span class="star">★</span>
+          <span class="amount" id="headerPoints">0</span>
+          <span class="label">pts</span>
+        </div>
+        <a
+          href="./admin.php"
+          id="adminBtn"
+          class="admin-btn"
+          style="display: none"
+        >
+          ⚙ Admin
+        </a>
+      </div>
+    </header>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="sidebar-title">Categorías</div>
+        <button
+          class="category-btn active"
+          onclick="filterCategory('all')"
+          data-cat="all"
+        >
+          <span class="cat-icon">🏪</span> Todo
+        </button>
+        <button
+          class="category-btn"
+          onclick="filterCategory('montura')"
+          data-cat="montura"
+        >
+          <span class="cat-icon">🐴</span> Monturas
+        </button>
+        <button
+          class="category-btn"
+          onclick="filterCategory('mascota')"
+          data-cat="mascota"
+        >
+          <span class="cat-icon">🐾</span> Mascotas
+        </button>
+        <button
+          class="category-btn"
+          onclick="filterCategory('cosmetico')"
+          data-cat="cosmetico"
+        >
+          <span class="cat-icon">✨</span> Cosméticos
+        </button>
+        <button
+          class="category-btn"
+          onclick="filterCategory('servicio')"
+          data-cat="servicio"
+        >
+          <span class="cat-icon">⚙️</span> Servicios
+        </button>
+        <button
+          class="category-btn"
+          onclick="filterCategory('moneda')"
+          data-cat="moneda"
+        >
+          <span class="cat-icon">🪙</span> Moneda
+        </button>
+      </aside>
+      <main class="content">
+        <div class="content-header">
+          <h2 id="categoryTitle">Todos los artículos</h2>
+          <p id="categoryDesc">
+            Gasta tus puntos ganados en el campo de batalla
+          </p>
+        </div>
+        <div class="items-grid" id="itemsGrid"></div>
+      </main>
+    </div>
+    <div class="modal-overlay" id="modalOverlay">
+      <div class="modal">
+        <div class="modal-header"><h3>Confirmar compra</h3></div>
+        <div class="modal-body">
+          <div class="modal-item-preview">
+            <div class="modal-item-icon" id="modalIcon"></div>
+            <div class="modal-item-info">
+              <div class="name" id="modalName"></div>
+              <div class="cost" id="modalCost"></div>
+            </div>
+          </div>
+          <p class="modal-confirm-text" id="modalText"></p>
+          <div id="charGroup" style="display: none; margin-top: 14px">
+            <label
+              style="
+                display: block;
+                font-size: 12px;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: #8b6914;
+                margin-bottom: 6px;
+                font-family: &quot;Cinzel&quot&quot;, serif;
+              "
+            >
+              Nombre del personaje destino
+            </label>
+            <input
+              id="charInput"
+              type="text"
+              placeholder="Nombre exacto del personaje"
+              style="
+                width: 100%;
+                padding: 9px 12px;
+                background: #0d0a06;
+                border: 1px solid #3a2c18;
+                border-radius: 3px;
+                color: #d4c49a;
+                font-family: &quot;Crimson Text&quot;, Georgia, serif;
+                font-size: 15px;
+                outline: none;
+              "
+              onfocus="this.style.borderColor = '#8b6914'"
+              onblur="this.style.borderColor = '#3a2c18'"
+            />
+            <p
+              style="
+                font-size: 12px;
+                color: #7a6a4a;
+                margin-top: 5px;
+                font-style: italic;
+              "
+            >
+              El item llegará al buzón de correo in-game de este personaje.
+            </p>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+          <button
+            class="btn-confirm"
+            id="btnConfirm"
+            onclick="confirmPurchase()"
+          >
+            Comprar
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script src="../js/tienda.js"></script>
+  </body>
+</html>

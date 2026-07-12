@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Minijuego WoW - Caza Murlocs</title>
+    <link rel="icon" href="./assets/public/favicon.ico" />
+    <link rel="stylesheet" href="./css/font.css" />
+    <link rel="stylesheet" href="./css/styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.70.0/dist/phaser.js"></script>
+  </head>
+  <body>
+    <div id="particlesBg"></div>
+    <nav class="user-bar" id="userBar" style="display: none">
+      <span class="user-bar-name">👤 <span id="usernameLabel"></span></span>
+      <span class="user-bar-points"
+        ><span id="totalPointsLabel">0</span> pts</span
+      >
+      <a href="./pages/tienda.html" class="user-bar-shop">🏪 Tienda</a>
+      <a href="./backend/logout.php" class="user-bar-logout">Salir</a>
+    </nav>
+
+    <main class="stage">
+      <header class="cabecera">
+        <img
+          src="./assets/murloc.png"
+          alt=""
+          class="cabecera-murloc cabecera-murloc-izq"
+        />
+        <div class="titulo-placa">
+          <img
+            src="./assets/titulomurloc.png"
+            alt="Cazar Murlocs"
+            class="titulo"
+          />
+        </div>
+        <img
+          src="./assets/murloc.png"
+          alt=""
+          class="cabecera-murloc cabecera-murloc-der"
+        />
+      </header>
+
+      <div id="startContainer" class="start-card">
+        <p class="start-tagline">¡Dales caza antes de que escapen!</p>
+        <button class="custom-btn btn-11" onclick="startGame()">
+          Comenzar Minijuego
+        </button>
+      </div>
+
+      <div id="gameFrame" class="game-frame" style="display: none">
+        <div class="hud">
+          <div class="hud-badge hud-score">
+            <span class="hud-label">Puntaje</span>
+            <span class="hud-value" id="scoreValue">0</span>
+          </div>
+          <div class="hud-badge hud-timer">
+            <span class="hud-label">Tiempo</span>
+            <span class="hud-value" id="timerValue">30</span>
+          </div>
+        </div>
+        <div id="gameContainer"></div>
+      </div>
+    </main>
+
+    <div id="victoryModalOverlay" class="modal-overlay">
+      <div id="victoryModal" class="modal-card">
+        <img src="./assets/murloc.png" alt="" class="modal-murloc" />
+        <h2 class="modal-title">¡Victoria!</h2>
+        <p class="modal-text">Has cazado suficientes murlocs hoy.</p>
+        <button class="custom-btn btn-11" onclick="closeVictoryModal()">
+          Aceptar
+        </button>
+      </div>
+    </div>
+
+    <script src="./js/game.js"></script>
+
+    <script>
+      fetch("./backend/check_session.php")
+        .then((r) => r.json())
+        .then((data) => {
+          if (!data.logged) {
+            window.location.href = "./backend/login.php";
+            return;
+          }
+          document.getElementById("usernameLabel").textContent = data.username;
+          document.getElementById("totalPointsLabel").textContent =
+            data.total_points;
+          document.getElementById("userBar").style.display = "flex";
+        })
+        .catch(() => {
+          console.warn(
+            "check_session.php no disponible — modo desarrollo sin auth",
+          );
+        });
+    </script>
+  </body>
+</html>
