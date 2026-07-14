@@ -6,11 +6,10 @@ header('Content-Type: application/json');
 requireAdmin();
 
 $method = $_SERVER['REQUEST_METHOD'];
-$body = json_decode(file_get_contents('php://input'), true) ?? [];
+$body   = json_decode(file_get_contents('php://input'), true) ?? [];
 
-function toBool($val)
-{
-    return $val ? 't' : 'f';
+function toBool($val) {
+    return $val ? 1 : 0;
 }
 
 try {
@@ -18,28 +17,30 @@ try {
 
         case 'GET':
             $stmt = $db->query("SELECT * FROM shop_items ORDER BY sort_order, id");
-            echo json_encode(['success' => true, 'items' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
+            $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($items as &$item) {
+                $item['active'] = (bool)$item['active'];
+            }
+            echo json_encode(['success' => true, 'items' => $items]);
             break;
 
         case 'POST':
             $stmt = $db->prepare("
-                INSERT INTO shop_items (name, description, category, cost, icon, img_path, service_type, active, sort_order, updated_at)
-                VALUES (:name, :desc, :cat, :cost, :icon, :img, :stype, :active, :order, NOW())
-                RETURNING id
+                INSERT INTO shop_items (name, description, category, cost, icon, img_path, service_type, active, sort_order)
+                VALUES (:name, :desc, :cat, :cost, :icon, :img, :stype, :active, :order)
             ");
             $stmt->execute([
                 ':name' => trim($body['name'] ?? ''),
                 ':desc' => trim($body['description'] ?? ''),
-                ':cat'  => $body['category'] ?? 'montura',
+                ':cat' => $body['category'] ?? 'montura',
                 ':cost' => max(0, (int)($body['cost'] ?? 0)),
-                ':icon' => $body['icon'] ?? '🎁',
-                ':img'  => !empty($body['img_path']) ? trim($body['img_path']) : null,
+                ':icon' => $body['icon'] ?? '',
+                ':img' => !empty($body['img_path']) ? trim($body['img_path']) : null,
                 ':stype' => !empty($body['service_type']) ? trim($body['service_type']) : null,
                 ':active' => toBool($body['active'] ?? true),
                 ':order' => (int)($body['sort_order'] ?? 99),
             ]);
-            $row = $stmt->fetch(PDO::FETCH_ASSOC);
-            echo json_encode(['success' => true, 'id' => $row['id']]);
+            echo json_encode(['success' => true, 'id' => $db->lastInsertId()]);
             break;
 
         case 'PUT':
@@ -62,16 +63,15 @@ try {
 
             $stmt = $db->prepare("
                 UPDATE shop_items SET
-                    name  = :name,
+                    name = :name,
                     description  = :desc,
-                    category  = :cat,
+                    category = :cat,
                     cost = :cost,
                     icon = :icon,
                     img_path = :img,
                     service_type = :stype,
                     active = :active,
-                    sort_order = :order,
-                    updated_at = NOW()
+                    sort_order = :order
                 WHERE id = :id
             ");
             $stmt->execute([
@@ -95,8 +95,8 @@ try {
                 echo json_encode(['success' => false, 'message' => 'ID requerido.']);
                 break;
             }
-            $db->prepare("UPDATE shop_items SET active = 'f', updated_at = NOW() WHERE id = :id")
-                ->execute([':id' => $id]);
+            $db->prepare("UPDATE shop_items SET active = 0 WHERE id = :id")
+               ->execute([':id' => $id]);
             echo json_encode(['success' => true]);
             break;
 

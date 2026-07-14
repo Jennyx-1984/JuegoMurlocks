@@ -6,33 +6,38 @@
 
 ## ✨ Características
 
-- 🎮 **Minijuego Phaser 3** — caza murlocs en 30 segundos, con física arcade, sonidos y efectos de partículas
+- 🎮 **Minijuego Phaser 3** — caza murlocs en 30 segundos, con física arcade, sonidos y efectos de partículas doradas
 - 🔐 **Autenticación real** — login con las credenciales del servidor WoW (hash SHA1 de AzerothCore/TrinityCore)
 - ⭐ **Sistema de puntos** — puntuación mínima de 10 para ganar puntos, una partida por día por cuenta
 - 🏪 **Tienda integrada** — compra monturas, mascotas, servicios y moneda con los puntos acumulados
 - ⚙️ **Panel de administración** — CRUD completo de items de la tienda sin tocar código
 - 📬 **Cola de entregas** — los items físicos se guardan como pendientes hasta que el servidor WoW esté disponible
-- 🎨 **Diseño cartoon/fantasy** — cursor de espada animado, partículas doradas, marco estilo feria
+- 🗡️ **Cursor de espada animado** — la espada describe un arco al hacer clic dentro del canvas
+- 🌿 **Fondo de pradera** con partículas doradas flotantes
 
 ---
 
 ## 🗂️ Estructura del proyecto
 
 ```
-PROYECTO/
+JUEGUICO/
 ├── index.html                  # Minijuego principal
 ├── favicon.svg                 # Favicon del murloc
+├── .env                        # ⚙️ Credenciales — NO subir a GitHub
+├── .gitignore
+├── composer.json
+├── .htaccess
 ├── assets/
-│   ├── murloc.png              # Murloc sano
-│   ├── murlocherido.png        # Murloc golpeado
-│   ├── fondomurloc.png         # Fondo de pradera
-│   ├── titulomurloc.png        # Logo "Cazar Murlocs"
-│   ├── espadamurki2.png        # Cursor espada
+│   ├── murloc.png
+│   ├── murlocherido.png
+│   ├── fondomurloc.png
+│   ├── titulomurloc.png
+│   ├── espadamurki2.png
 │   └── img/                    # Imágenes de items de la tienda
 ├── css/
-│   ├── font.css                # Fuente "Wow"
-│   ├── styles.css              # Estilos del minijuego
-│   └── tienda.css              # Estilos de la tienda
+│   ├── font.css
+│   ├── styles.css
+│   └── tienda.css
 ├── js/
 │   ├── game.js                 # Lógica del minijuego (Phaser 3)
 │   └── tienda.js               # Lógica de la tienda
@@ -40,10 +45,11 @@ PROYECTO/
 │   ├── tienda.html             # Tienda de items
 │   └── admin.php               # Panel de administración (solo admins)
 └── backend/
-    ├── config.php              # ⚙️ CONFIGURACIÓN — editar antes de desplegar
+    ├── config.php              # Conexiones a BD (lee del .env)
+    ├── env.php                 # Cargador del archivo .env
     ├── login.php               # Autenticación con BD WoW
     ├── logout.php              # Cierre de sesión
-    ├── check_session.php       # Verifica sesión activa + puntos + is_admin
+    ├── check_session.php       # Verifica sesión + puntos + is_admin
     ├── submit_results.php      # Guarda partida diaria y acumula puntos
     ├── get_items.php           # Devuelve items activos de la tienda
     ├── get_points.php          # Historial de puntos del usuario
@@ -58,119 +64,140 @@ PROYECTO/
 
 ### Requisitos
 
-- PHP 8.x con extensión `pdo_pgsql`
-- PostgreSQL 14+
+- PHP 8.x con extensión `pdo_mysql`
+- MySQL 5.7+ / MariaDB 10+
 - Servidor web (Apache/Nginx) — recomendado **Laragon** en local
 - Servidor WoW con AzerothCore o TrinityCore (para producción)
 
-### 1. Configurar la base de datos
+### 1. Crear la base de datos
 
-Necesitas **dos bases de datos** PostgreSQL:
+En desarrollo usa una sola BD (`murlocks`). En producción tendrás dos: la BD `auth` del servidor WoW y la BD del minijuego.
 
-**BD del servidor WoW** (`auth`) — ya existe si tienes el servidor montado. Si estás en local, créala manualmente:
+Ejecuta este SQL en phpMyAdmin o tu cliente MySQL:
 
 ```sql
 CREATE TABLE account (
-    id            SERIAL PRIMARY KEY,
+    id            INT AUTO_INCREMENT PRIMARY KEY,
     username      VARCHAR(32)  NOT NULL UNIQUE,
     sha_pass_hash VARCHAR(40)  NOT NULL,
     email         VARCHAR(255) NOT NULL DEFAULT '',
-    joindate      TIMESTAMP    NOT NULL DEFAULT NOW(),
-    is_admin      SMALLINT     NOT NULL DEFAULT 0
-);
-```
+    joindate      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    is_admin      TINYINT(1)   NOT NULL DEFAULT 0
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-**BD del minijuego** (p. ej. `murlocks`) — ejecuta este SQL:
-
-```sql
 CREATE TABLE daily_minigame_log (
-    id         SERIAL PRIMARY KEY,
-    account_id INTEGER   NOT NULL,
-    play_date  DATE      NOT NULL,
-    score      INTEGER   NOT NULL DEFAULT 0,
-    CONSTRAINT unique_daily UNIQUE (account_id, play_date)
-);
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    account_id INT  NOT NULL,
+    play_date  DATE NOT NULL,
+    score      INT  NOT NULL DEFAULT 0,
+    UNIQUE KEY unique_daily (account_id, play_date)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE minigame_points (
-    account_id   INTEGER PRIMARY KEY,
-    total_points INTEGER   NOT NULL DEFAULT 0,
-    updated_at   TIMESTAMP NOT NULL DEFAULT NOW()
-);
+    account_id   INT PRIMARY KEY,
+    total_points INT       NOT NULL DEFAULT 0,
+    updated_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE shop_items (
-    id           SERIAL PRIMARY KEY,
-    name         VARCHAR(100)  NOT NULL,
-    description  TEXT          NOT NULL DEFAULT '',
-    category     VARCHAR(50)   NOT NULL,
-    cost         INTEGER       NOT NULL DEFAULT 0,
-    icon         VARCHAR(10)   NOT NULL DEFAULT '🎁',
+    id           INT AUTO_INCREMENT PRIMARY KEY,
+    name         VARCHAR(100) NOT NULL,
+    description  TEXT         NOT NULL,
+    category     VARCHAR(50)  NOT NULL,
+    cost         INT          NOT NULL DEFAULT 0,
+    icon         VARCHAR(20)  NOT NULL DEFAULT '',
     img_path     VARCHAR(255),
     service_type VARCHAR(50),
-    active       BOOLEAN       NOT NULL DEFAULT true,
-    sort_order   INTEGER       NOT NULL DEFAULT 0,
-    created_at   TIMESTAMP     NOT NULL DEFAULT NOW(),
-    updated_at   TIMESTAMP     NOT NULL DEFAULT NOW()
-);
+    active       TINYINT(1)   NOT NULL DEFAULT 1,
+    sort_order   INT          NOT NULL DEFAULT 0,
+    created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE pending_services (
-    id           SERIAL PRIMARY KEY,
-    account_id   INTEGER      NOT NULL,
-    service_type VARCHAR(50)  NOT NULL,
-    status       VARCHAR(20)  NOT NULL DEFAULT 'pending',
-    created_at   TIMESTAMP    NOT NULL DEFAULT NOW(),
-    processed_at TIMESTAMP,
+    id           INT AUTO_INCREMENT PRIMARY KEY,
+    account_id   INT         NOT NULL,
+    service_type VARCHAR(50) NOT NULL,
+    status       VARCHAR(20) NOT NULL DEFAULT 'pending',
+    created_at   TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    processed_at TIMESTAMP   NULL,
     notes        TEXT
-);
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE pending_deliveries (
-    id             SERIAL PRIMARY KEY,
-    account_id     INTEGER      NOT NULL,
-    item_id        INTEGER      NOT NULL,
+    id             INT AUTO_INCREMENT PRIMARY KEY,
+    account_id     INT          NOT NULL,
+    item_id        INT          NOT NULL,
     item_name      VARCHAR(100) NOT NULL,
     character_name VARCHAR(50)  NOT NULL,
     status         VARCHAR(20)  NOT NULL DEFAULT 'pending',
-    created_at     TIMESTAMP    NOT NULL DEFAULT NOW(),
-    processed_at   TIMESTAMP,
+    created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    processed_at   TIMESTAMP    NULL,
     notes          TEXT
-);
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-### 2. Editar `backend/config.php`
+### 2. Crear usuario de prueba
 
-```php
-// BD del servidor WoW (solo lectura, para autenticar)
-define('DB_WOW_HOST', 'localhost');
-define('DB_WOW_PORT', '5432');
-define('DB_WOW_NAME', 'auth');        // ← nombre de tu BD WoW
-define('DB_WOW_USER', 'postgres');    // ← tu usuario
-define('DB_WOW_PASS', 'tu_password'); // ← tu contraseña
+El hash sigue el formato de TrinityCore/AzerothCore: `SHA1(USUARIO:CONTRASEÑA)` en mayúsculas.
 
-// BD del minijuego (lectura/escritura)
-define('DB_GAME_HOST', 'localhost');
-define('DB_GAME_PORT', '5432');
-define('DB_GAME_NAME', 'murlocks');   // ← nombre de tu BD del minijuego
-define('DB_GAME_USER', 'postgres');
-define('DB_GAME_PASS', 'tu_password');
+```sql
+INSERT INTO account (username, sha_pass_hash, email, is_admin)
+VALUES ('TEST', '3d0d99423e31fcc67a6745ec89d70d700344bc76', 'test@test.com', 1);
 ```
 
-### 3. Habilitar `pdo_pgsql` en PHP
+Esto crea el usuario `TEST` con contraseña `TEST` y permisos de admin.
 
-En **Laragon**: Menu → PHP → php.ini → quita el `;` de la línea:
-```ini
-extension=pdo_pgsql
+> Para generar el hash de cualquier usuario/contraseña puedes crear un `backend/hash_test.php` temporal con `<?php echo sha1('USUARIO:CONTRASEÑA'); ?>` — **bórralo después**.
+
+### 3. Configurar el archivo `.env`
+
+Crea un archivo `.env` en la raíz del proyecto (**nunca lo subas a GitHub**):
+
+```env
+# Desarrollo local (una sola BD)
+DB_WOW_HOST=localhost
+DB_WOW_PORT=3306
+DB_WOW_NAME=murlocks
+DB_WOW_USER=root
+DB_WOW_PASS=
+
+DB_GAME_HOST=localhost
+DB_GAME_PORT=3306
+DB_GAME_NAME=murlocks
+DB_GAME_USER=root
+DB_GAME_PASS=
+
+MIN_SCORE_FOR_POINTS=10
 ```
-Reinicia Apache.
+
+En producción con servidor WoW real:
+
+```env
+# BD del servidor WoW (tabla account con sha_pass_hash)
+DB_WOW_HOST=tu_host
+DB_WOW_NAME=auth
+DB_WOW_USER=tu_usuario
+DB_WOW_PASS=tu_password
+
+# BD del minijuego
+DB_GAME_HOST=tu_host
+DB_GAME_NAME=murlocks
+DB_GAME_USER=tu_usuario
+DB_GAME_PASS=tu_password
+
+MIN_SCORE_FOR_POINTS=10
+```
 
 ### 4. Crear usuario admin
 
 ```sql
--- En la BD WoW
 UPDATE account SET is_admin = 1 WHERE username = 'TU_USUARIO';
 ```
 
 ### 5. Añadir items a la tienda
 
-Accede al panel de admin en `/pages/admin.php` con tu cuenta admin y crea los items desde la interfaz, sin tocar SQL.
+Accede al panel de admin en `/pages/admin.php` con tu cuenta admin y crea los items desde la interfaz, sin tocar SQL ni código.
 
 ---
 
@@ -183,7 +210,7 @@ check_session.php → no hay sesión → redirige a login.php
         ↓
 Login con usuario/contraseña del servidor WoW
         ↓
-Juega: 30 segundos, caza murlocs haciendo clic
+Juega: 30 segundos, caza murlocs haciendo clic con la espada
         ↓
 submit_results.php → guarda partida + suma puntos si score ≥ 10
         ↓
@@ -191,8 +218,8 @@ Solo una partida por día por cuenta
         ↓
 Visita la tienda → gasta puntos en items
         ↓
-Items físicos → pending_deliveries (se entregan al buzón in-game)
-Servicios     → pending_services   (se aplican cuando el servidor procesa la cola)
+Items físicos (monturas, mascotas...) → pending_deliveries + nombre de personaje
+Servicios (cambio nombre/raza)        → pending_services
 ```
 
 ---
@@ -205,7 +232,18 @@ Permite:
 - ✅ Crear nuevos items con nombre, descripción, categoría, precio, imagen y emoji
 - ✏️ Editar cualquier campo de un item existente
 - 👁️ Activar u ocultar items de la tienda en tiempo real
-- 🔗 Asignar tipo de servicio (`name_change`, `race_change`, etc.) a items de la categoría "Servicio"
+- 🔗 Asignar tipo de servicio (`name_change`, `race_change`) a items de tipo "Servicio"
+
+---
+
+## 🌐 Despliegue en InfinityFree
+
+1. Crea una cuenta en [infinityfree.com](https://infinityfree.com)
+2. Crea una cuenta de hosting y una BD MySQL
+3. Sube todos los archivos a `htdocs/` via File Manager (sin el `.env`)
+4. Crea el `.env` directamente en `htdocs/` con los datos MySQL de InfinityFree
+5. Ejecuta el SQL en phpMyAdmin de InfinityFree
+6. Abre tu subdominio en el navegador
 
 ---
 
@@ -221,8 +259,10 @@ Cuando tengas el servidor montado, crea un script que procese las colas pendient
 
 **Para `pending_services`** (cambio de nombre, raza, etc.):
 1. Lee filas con `status = 'pending'`
-2. Aplica el flag correspondiente en la tabla `characters` (`at_login` en TrinityCore)
+2. Aplica el flag correspondiente en `characters` (`at_login` en TrinityCore)
 3. Marca como `status = 'processed'`
+
+En producción, cambia el `.env` para apuntar `DB_WOW_NAME` a la BD `auth` real del servidor WoW — el código no necesita ningún cambio.
 
 ---
 
@@ -233,21 +273,26 @@ Cuando tengas el servidor montado, crea un script que procese las colas pendient
 | Motor del juego | Phaser 3.70 |
 | Frontend tienda | HTML + CSS + JS vanilla |
 | Backend | PHP 8.x + PDO |
-| Base de datos | PostgreSQL 14+ |
-| Servidor local | Laragon (Apache) |
+| Base de datos | MySQL / MariaDB |
+| Servidor local | Laragon (Apache + MySQL) |
+| Hosting gratuito | InfinityFree |
 | Fuentes | Cinzel + Crimson Text (Google Fonts) |
 
 ---
 
 ## 📝 Notas de seguridad
 
+- El `.env` contiene las credenciales — **nunca lo subas a GitHub**, está en `.gitignore`
 - El `hash_test.php` es solo para desarrollo — **bórralo antes de subir a producción**
-- Las credenciales van únicamente en `config.php` — nunca en el frontend
 - El panel de admin verifica `is_admin` en cada request, no solo al cargar la página
-- Las compras usan transacciones implícitas de PDO — si falla el descuento de puntos, no se registra la entrega
+- Las contraseñas nunca se almacenan en texto plano — se usa el hash SHA1 de TrinityCore
 
 ---
 
 ## 📄 Licencia
 
 Proyecto de uso libre para servidores privados de World of Warcraft. World of Warcraft es marca registrada de Blizzard Entertainment.
+
+
+### Autora
+Jennifer Cros

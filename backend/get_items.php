@@ -6,7 +6,7 @@ try {
     $stmt = $db->query("
         SELECT id, name, description, category, cost, icon, img_path, service_type
         FROM shop_items
-        WHERE active = true
+        WHERE active = 1
         ORDER BY sort_order, id
     ");
     echo json_encode(['success' => true, 'items' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
